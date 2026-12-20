@@ -316,7 +316,7 @@ Rails.application.config.session_store :cookie_store,
 
 AppUrl 2.0 is a breaking release with these requirements:
 
-- Ruby >= 3.2 (tested on Ruby 3.2 and 3.4)
+- Ruby >= 3.2 (tested on Ruby 3.2, 3.4, and 4.0)
 - Rails >= 7.0 (tested on Rails 7.0, 7.1, 7.2, 8.0, and 8.1)
 
 The gem declares Action Pack and Railties dependencies without a speculative
