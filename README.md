@@ -45,7 +45,9 @@ export TUNNEL_URL=https://checkout-fix.ngrok.app # optional
 ```
 
 AppUrl handles the Rails wiring. Your tooling handles the server, routing, and
-tunnel. The generator changes only `config/environments/development.rb`.
+tunnel. The generator changes only `config/environments/development.rb`;
+`--pretend` previews that change without writing it. To uninstall, remove the
+two lines it added; `bin/rails destroy app_url:install` is not supported.
 Existing 1.x users: follow the [one-time upgrade](#upgrading-from-1x).
 
 ## Usage

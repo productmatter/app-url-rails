@@ -16,6 +16,13 @@ class AppUrl
       end
 
       def install
+        if behavior == :revoke
+          fail_install(
+            "`rails destroy app_url:install` is not supported; to uninstall, remove `#{FORMAT_MARKER}` " \
+            "and `#{SETUP_CALL}` from #{DEVELOPMENT_RB}"
+          )
+        end
+
         fail_install("#{DEVELOPMENT_RB} not found; run this generator from a Rails application root") unless
           File.file?(DEVELOPMENT_RB)
 
@@ -65,7 +72,7 @@ class AppUrl
         end
 
         updated = insert_installation(source, configure_block)
-        File.binwrite(DEVELOPMENT_RB, updated)
+        File.binwrite(DEVELOPMENT_RB, updated) unless options[:pretend]
         say_status :insert, DEVELOPMENT_RB, :green
       end
 
