@@ -17,7 +17,8 @@ class AppUrlConfigurationTest < Minitest::Test
   end
 
   class CableConfiguration
-    attr_reader :action_cable, :hosts
+    attr_reader :action_cable
+    attr_accessor :hosts
 
     def initialize(hosts: [], origins: nil)
       @hosts = hosts
@@ -26,7 +27,7 @@ class AppUrlConfigurationTest < Minitest::Test
   end
 
   class ConfigurationWithoutCable
-    attr_reader :hosts
+    attr_accessor :hosts
 
     def initialize(hosts: [])
       @hosts = hosts
@@ -207,6 +208,34 @@ class AppUrlConfigurationTest < Minitest::Test
                  Rails.application.default_url_options)
     assert_equal ["[::1]"], config.hosts
     assert_equal [%r{\Ahttp://\[::1\](?::\d+)?\z}i], config.action_cable.allowed_request_origins
+  end
+
+  def test_nil_hosts_are_treated_like_an_empty_list
+    config = CableConfiguration.new(hosts: nil, origins: [])
+    ENV["DEV_URL"] = "http://dev.example:3100"
+    ENV["TUNNEL_HOST"] = "tunnels.example"
+
+    AppUrl.configure_development!(config)
+
+    assert_equal ["dev.example", ".tunnels.example"], config.hosts
+  end
+
+  def test_setup_replaces_frozen_and_shared_allowlists_without_mutating_them
+    hosts = ["preserved.example"].freeze
+    origins = ["https://string-origin.example"]
+    config = CableConfiguration.new(hosts:, origins:)
+    ENV["DEV_URL"] = "http://dev.example:3100"
+    ENV["TUNNEL_HOST"] = "tunnels.example"
+
+    AppUrl.configure_development!(config)
+
+    assert_equal ["preserved.example", "dev.example", ".tunnels.example"], config.hosts
+    assert_equal [
+      "https://string-origin.example",
+      %r{\Ahttp://dev\.example(?::\d+)?\z}i,
+      %r{\Ahttps://(?:[a-z0-9-]+\.)?tunnels\.example(?::\d+)?\z}i
+    ], config.action_cable.allowed_request_origins
+    assert_equal ["https://string-origin.example"], origins
   end
 
   def test_both_urls_are_validated_before_any_mutation
