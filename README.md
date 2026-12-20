@@ -45,7 +45,9 @@ export TUNNEL_URL=https://checkout-fix.ngrok.app # optional
 ```
 
 AppUrl handles the Rails wiring. Your tooling handles the server, routing, and
-tunnel. The generator changes only `config/environments/development.rb`.
+tunnel. The generator changes only `config/environments/development.rb`;
+`--pretend` previews that change without writing it. To uninstall, remove the
+two lines it added; `bin/rails destroy app_url:install` is not supported.
 Existing 1.x users: follow the [one-time upgrade](#upgrading-from-1x).
 
 ## Usage
@@ -98,7 +100,10 @@ installing the gem. All values are validated before any Rails configuration is
 changed. When `DEV_URL` is set, the setup updates only the host, protocol, and
 effective port in `Rails.application.default_url_options`, preserving unrelated
 options. A default port also clears a stale non-default `:port`. Existing hosts
-and Action Cable origins remain in place.
+and Action Cable origins remain in place. Rails treats an empty `config.hosts`
+as host authorization off; setup still adds its hosts to an empty list, which
+turns authorization on for those hosts only. To keep it off, call
+`config.hosts.clear` after the setup call.
 When Cable origins are unset in development, setup preserves Rails' default
 localhost allowance. An explicit empty or custom origin list keeps its policy;
 setup adds only the configured development/tunnel origins to that list.

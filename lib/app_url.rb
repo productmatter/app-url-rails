@@ -51,7 +51,7 @@ class AppUrl
       apply_development_origin(development_origin) if development_origin
 
       [development_origin, tunnel_origin].compact.each do |origin|
-        append_once(config.hosts, origin.fetch(:host))
+        allow_host(config, origin.fetch(:host))
         append_cable_origin(config, origin) if config.respond_to?(:action_cable)
       end
 
@@ -59,7 +59,7 @@ class AppUrl
 
       # Rails' leading-dot syntax allows the domain and one subdomain label,
       # which covers git-treeline's per-session share hosts.
-      append_once(config.hosts, ".#{tunnel_domain}")
+      allow_host(config, ".#{tunnel_domain}")
       append_cable_domain(config, tunnel_domain) if config.respond_to?(:action_cable)
     end
 
@@ -176,27 +176,29 @@ class AppUrl
       Rails.application.default_url_options = defaults.except(:port).merge(origin_options(origin))
     end
 
+    # Allowlists are replaced, never appended in place, so frozen or shared
+    # arrays from application code are left untouched.
+    def allow_host(config, host)
+      hosts = Array(config.hosts)
+      config.hosts = hosts + [host] unless hosts.include?(host)
+    end
+
     def append_cable_origin(config, origin)
       pattern = %r{\A#{Regexp.escape(origin.fetch(:scheme))}://#{Regexp.escape(origin.fetch(:host))}(?::\d+)?\z}i
-      append_once(cable_origins(config), pattern)
+      allow_cable_origin(config, pattern)
     end
 
     def append_cable_domain(config, domain)
       pattern = %r{\Ahttps://(?:[a-z0-9-]+\.)?#{Regexp.escape(domain)}(?::\d+)?\z}i
-      append_once(cable_origins(config), pattern)
+      allow_cable_origin(config, pattern)
     end
 
-    def cable_origins(config)
+    def allow_cable_origin(config, pattern)
       origins = config.action_cable.allowed_request_origins
       # Preserve the default that the Action Cable engine supplies later during boot.
       origins = /https?:\/\/localhost:\d+/ if origins.nil? && Rails.env.development?
       origins = Array(origins)
-      config.action_cable.allowed_request_origins = origins
-      origins
-    end
-
-    def append_once(collection, value)
-      collection << value unless collection.include?(value)
+      config.action_cable.allowed_request_origins = origins.include?(pattern) ? origins : origins + [pattern]
     end
   end
 end

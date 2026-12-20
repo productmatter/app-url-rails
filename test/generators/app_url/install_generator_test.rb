@@ -128,6 +128,30 @@ class InstallGeneratorTest < Minitest::Test
     assert_equal unsupported, File.binread(path)
   end
 
+  def test_pretend_reports_the_insert_without_writing
+    build_rails_command_app
+    path = development_file("Rails.application.configure do\nend\n")
+    original = File.binread(path)
+
+    stdout, stderr, status = run_rails_generator("generate", "--pretend")
+
+    assert_equal 0, status.exitstatus, failure_message(stdout, stderr, status)
+    assert_match(/insert\s+#{Regexp.escape(DEVELOPMENT_RB)}/, stdout)
+    assert_equal original, File.binread(path)
+  end
+
+  def test_destroy_fails_with_manual_removal_steps_and_no_change
+    build_rails_command_app
+    path = development_file("Rails.application.configure do\nend\n")
+    original = File.binread(path)
+
+    stdout, stderr, status = run_rails_generator("destroy")
+
+    assert_equal 1, status.exitstatus, failure_message(stdout, stderr, status)
+    assert_match(/destroy app_url:install` is not supported.*#{Regexp.escape(CALL)}/, "#{stdout}\n#{stderr}")
+    assert_equal original, File.binread(path)
+  end
+
   def test_current_installation_is_unchanged_success
     path = development_file(<<~RUBY)
       Rails.application.configure do
@@ -408,7 +432,7 @@ class InstallGeneratorTest < Minitest::Test
     end
   end
 
-  def run_rails_generator
+  def run_rails_generator(command = "generate", *arguments)
     environment = {
       "BUNDLE_GEMFILE" => Bundler.default_gemfile.to_s,
       "RAILS_ENV" => "development",
@@ -416,7 +440,7 @@ class InstallGeneratorTest < Minitest::Test
       "DEV_URL" => nil,
       "TUNNEL_URL" => nil
     }
-    Open3.capture3(environment, RbConfig.ruby, "bin/rails", "generate", "app_url:install", chdir: @app_root)
+    Open3.capture3(environment, RbConfig.ruby, "bin/rails", command, "app_url:install", *arguments, chdir: @app_root)
   end
 
   def development_file(contents)
